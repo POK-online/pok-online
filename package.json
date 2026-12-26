@@ -1,11 +1,12 @@
 {
   "name": "pok-online-server",
-  "version": "0.5.0",
+  "version": "1.9.0",
   "private": true,
-  "description": "Serveur POK Online avec salons et lobby temps r\u00e9el",
+  "description": "Serveur POK Online",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=20"
