@@ -14,14 +14,14 @@ function makeDeck(){ const d=[]; for(const suit of SUITS) for(const rank of RANK
 function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=crypto.randomInt(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; }
 function initGame(room){
   const deck=shuffle(makeDeck());
-  room.game={round:1,turn:0,dealSize:5,deck,discard:[],hands:[[],[],[],[]],moves:[],pieces:[[],[],[],[]]};
+  room.game={round:1,turn:0,dealSize:5,deck,discard:[],hands:[[],[],[],[]],moves:[],pieces:Array.from({length:4},()=>Array.from({length:4},()=>({progress:-1,done:false})))};
   room.players.forEach((p,i)=>{room.game.hands[i]=deck.splice(0,5);});
 }
 function playerSnapshot(room, playerId){
   const p=room.players.find(x=>x.id===playerId);
   if(!p || !room.game) return null;
   const g=room.game;
-  return {type:"game-state",room:publicRoom(room),game:{round:g.round,turn:g.turn,activePlayer:room.players[g.turn]?.name||"",dealSize:g.dealSize,deckCount:g.deck.length,discardCount:g.discard.length,moves:g.moves.slice(-20),handsCount:g.hands.map(h=>h.length),myHand:g.hands[p.seat-1].map(c=>({...c})),mySeat:p.seat}};
+  return {type:"game-state",room:publicRoom(room),game:{round:g.round,turn:g.turn,activePlayer:room.players[g.turn]?.name||"",dealSize:g.dealSize,deckCount:g.deck.length,discardCount:g.discard.length,moves:g.moves.slice(-20),handsCount:g.hands.map(h=>h.length),myHand:g.hands[p.seat-1].map(c=>({...c})),mySeat:p.seat,pieces:g.pieces.map(row=>row.map(x=>({...x}))),isMyTurn:g.turn===p.seat-1}};
 }
 function sendPlayerState(room,playerId,socket){
   const snap=playerSnapshot(room,playerId);
@@ -29,6 +29,49 @@ function sendPlayerState(room,playerId,socket){
 }
 function broadcastGame(room){
   for(const socket of room.clients) if(socket.readyState===1) sendPlayerState(room,socket.playerId,socket);
+}
+
+
+function cardSteps(card, choice){
+ if(card.rank==="A") return choice===11?11:1;
+ if(card.rank==="K") return 13;
+ if(card.rank==="Q") return 12;
+ if(card.rank==="4") return -4;
+ if(["2","3","5","6","8","9","10"].includes(card.rank)) return Number(card.rank);
+ return null;
+}
+function applyBasicMove(room, playerId, input){
+ const g=room.game, seat=room.players.findIndex(p=>p.id===playerId);
+ if(seat<0)return {status:403,error:"Joueur non reconnu."};
+ if(!g)return {status:409,error:"Partie non lancée."};
+ if(g.turn!==seat)return {status:409,error:"Ce n'est pas ton tour."};
+ const hand=g.hands[seat],ci=hand.findIndex(c=>c.id===input.cardId);
+ if(ci<0)return {status:400,error:"Cette carte n'est pas dans ta main."};
+ const card=hand[ci],pi=Number(input.pieceIndex);
+ if(!Number.isInteger(pi)||pi<0||pi>3)return {status:400,error:"Bille invalide."};
+ const piece=g.pieces[seat][pi],start=seat*16;
+ if(card.rank==="7"||card.rank==="J")return {status:422,error:"Cette carte spéciale sera activée dans une prochaine phase."};
+ if((card.rank==="A"||card.rank==="K")&&piece.progress===-1){
+  piece.progress=0; const pos=start;
+  for(let o=0;o<4;o++)for(let j=0;j<4;j++)if(o!==seat&&g.pieces[o][j].progress>=0&&(o*16+g.pieces[o][j].progress)%64===pos)g.pieces[o][j].progress=-1;
+  g.moves.push({text:room.players[seat].name+" sort une bille",seat,card:card.id});
+ }else{
+  if(piece.progress<0)return {status:409,error:"Cette bille est dans sa maison : utilise un As ou un Roi."};
+  const steps=cardSteps(card,input.choice);if(steps===null)return {status:422,error:"Carte non disponible dans cette phase."};
+  const next=piece.progress+steps;if(next<0||next>63)return {status:409,error:"Déplacement impossible sur le circuit."};
+  const from=(start+piece.progress)%64,to=(start+next)%64;
+  for(let o=0;o<4;o++)for(let j=0;j<4;j++){
+   if(o===seat&&j===pi)continue;const op=g.pieces[o][j];if(op.progress<0)continue;
+   const opos=(o*16+op.progress)%64;
+   if(opos===to)return {status:409,error:"La case d'arrivée est occupée."};
+   const d=steps>0?(opos-from+64)%64:(from-opos+64)%64;
+   if(d>0&&d<Math.abs(steps))return {status:409,error:"Une bille bloque le passage."};
+  }
+  for(let o=0;o<4;o++)if(o!==seat)for(let j=0;j<4;j++){const op=g.pieces[o][j];if(op.progress>=0&&(o*16+op.progress)%64===to)op.progress=-1;}
+  piece.progress=next;g.moves.push({text:room.players[seat].name+" avance de "+steps+" case(s)",seat,card:card.id});
+ }
+ hand.splice(ci,1);g.discard.push(card);g.turn=(g.turn+1)%4;
+ return {status:200,ok:true};
 }
 
 function sendJson(res, status, data) {
@@ -101,7 +144,7 @@ const server = http.createServer((req, res) => {
     return res.end(HTML);
   }
   if (req.method === "GET" && url.pathname === "/health") {
-    return sendJson(res, 200, { ok: true, service: "POK Online server", status: "running", version: "0.4.0" });
+    return sendJson(res, 200, { ok: true, service: "POK Online server", status: "running", version: "0.5.0" });
   }
   if (req.method === "POST" && url.pathname === "/api/rooms") {
     return readBody(req, input => {
@@ -158,6 +201,17 @@ const server = http.createServer((req, res) => {
       return sendJson(res, 200, { room: publicRoom(room), started: true });
     });
   }
+
+
+  const moveMatch = url.pathname.match(/^\/api\/rooms\/([A-Z0-9]+)\/move$/i);
+  if(req.method==="POST" && moveMatch) return readBody(req,input=>{
+    const room=roomByCode(moveMatch[1]);
+    if(!room)return sendJson(res,404,{error:"Partie introuvable."});
+    if(!input)return sendJson(res,400,{error:"Données invalides."});
+    const result=applyBasicMove(room,String(input.playerId||""),input);
+    if(!result.ok)return sendJson(res,result.status,{error:result.error});
+    broadcastGame(room);return sendJson(res,200,{ok:true});
+  });
 
   const stateMatch = url.pathname.match(/^\/api\/rooms\/([A-Z0-9]+)\/state$/i);
   if (req.method === "GET" && stateMatch) {
