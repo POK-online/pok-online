@@ -1,6 +1,6 @@
 {
   "name": "pok-online-server",
-  "version": "1.9.3",
+  "version": "1.9.4",
   "private": true,
   "description": "Serveur POK Online",
   "main": "index.js",

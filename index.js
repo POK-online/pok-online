@@ -31,6 +31,7 @@ loadRooms();
 function makeDeck(){ const d=[]; for(const suit of SUITS) for(const rank of RANKS) d.push({rank,suit,id:rank+suit}); return d; }
 function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=crypto.randomInt(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; }
 function dealCards(g){
+  g.discardMode=null;
   const deck=shuffle(makeDeck());
   g.deck=deck;
   g.discard=[];
@@ -46,7 +47,7 @@ function playerSnapshot(room, playerId){
   const p=room.players.find(x=>x.id===playerId);
   if(!p || !room.game) return null;
   const g=room.game;
-  return {type:"game-state",room:publicRoom(room),game:{round:g.round,turn:g.turn,activePlayer:room.players[g.turn]?.name||"",dealSize:g.dealSize,deckCount:g.deck.length,discardCount:g.discard.length,moves:g.moves.slice(-20),handsCount:g.hands.map(h=>h.length),myHand:g.hands[p.seat-1].map(c=>({...c})),mySeat:p.seat,pieces:g.pieces.map(row=>row.map(x=>({...x}))),isMyTurn:g.turn===p.seat-1,winnerTeam:g.winnerTeam||null,winnerLabel:g.winnerLabel||null}};
+  return {type:"game-state",room:publicRoom(room),game:{round:g.round,turn:g.turn,activePlayer:room.players[g.turn]?.name||"",dealSize:g.dealSize,deckCount:g.deck.length,discardCount:g.discard.length,moves:g.moves.slice(-20),handsCount:g.hands.map(h=>h.length),myHand:g.hands[p.seat-1].map(c=>({...c})),mySeat:p.seat,pieces:g.pieces.map(row=>row.map(x=>({...x}))),isMyTurn:g.turn===p.seat-1,winnerTeam:g.winnerTeam||null,winnerLabel:g.winnerLabel||null,discardMode:g.discardMode||null,hasLegalMove:hasAnyLegalMove(room,p.seat-1)}};
 }
 function sendPlayerState(room,playerId,socket){
   const snap=playerSnapshot(room,playerId);
@@ -460,6 +461,24 @@ const server = http.createServer((req, res) => {
   }
 
 
+  const discardModeMatch = url.pathname.match(/^\/api\/rooms\/([A-Z0-9]+)\/discard-mode$/i);
+  if(req.method==="POST" && discardModeMatch) return readBody(req,input=>{
+    const room=roomByCode(discardModeMatch[1]);
+    if(!room)return sendJson(res,404,{error:"Partie introuvable."});
+    if(!input)return sendJson(res,400,{error:"Données invalides."});
+    const seat=room.players.findIndex(x=>x.id===String(input.playerId||""));
+    if(seat<0)return sendJson(res,403,{error:"Joueur non reconnu."});
+    const g=room.game;
+    if(!g||g.winnerTeam)return sendJson(res,409,{error:"La partie n'est pas disponible."});
+    if(g.turn!==seat)return sendJson(res,409,{error:"Ce n'est pas ton tour."});
+    if(hasAnyLegalMove(room,seat))return sendJson(res,409,{error:"Tu as un coup légal : tu ne peux pas choisir de défausse."});
+    if(g.discardMode)return sendJson(res,409,{error:"Le mode de défausse est déjà choisi pour cette donne."});
+    if(!["one","all"].includes(input.mode))return sendJson(res,400,{error:"Mode de défausse invalide."});
+    g.discardMode=input.mode;
+    g.moves.push({text:room.players[seat].name+" choisit de défausser "+(input.mode==="one"?"une carte":"toute sa main"),seat});
+    saveRooms();broadcastGame(room);return sendJson(res,200,{ok:true});
+  });
+
   const discardMatch = url.pathname.match(/^\/api\/rooms\/([A-Z0-9]+)\/discard$/i);
   if(req.method==="POST" && discardMatch) return readBody(req,input=>{
     const room=roomByCode(discardMatch[1]);
@@ -473,10 +492,16 @@ const server = http.createServer((req, res) => {
     if(hasAnyLegalMove(room,seat))return sendJson(res,409,{error:"Tu as au moins un coup légal : tu ne peux pas défausser."});
     const hand=g.hands[seat];
     if(!hand.length)return sendJson(res,409,{error:"Tu n'as plus de cartes."});
-    const ci=hand.findIndex(c=>c.id===input.cardId);
-    if(ci<0)return sendJson(res,400,{error:"Choisis une carte de ta main."});
-    const [card]=hand.splice(ci,1);g.discard.push(card);
-    g.moves.push({text:room.players[seat].name+" passe et défausse une carte",seat});
+    if(!g.discardMode)return sendJson(res,409,{error:"Le mode de défausse n'a pas encore été choisi pour cette donne."});
+    if(g.discardMode==="one"){
+      const ci=hand.findIndex(c=>c.id===input.cardId);
+      if(ci<0)return sendJson(res,400,{error:"Choisis une carte de ta main."});
+      const [card]=hand.splice(ci,1);g.discard.push(card);
+      g.moves.push({text:room.players[seat].name+" passe et défausse une carte",seat});
+    }else{
+      const count=hand.length;g.discard.push(...hand.splice(0));
+      g.moves.push({text:room.players[seat].name+" passe et défausse toute sa main ("+count+" cartes)",seat});
+    }
     finishDiscardTurn(g,seat);
     saveRooms();
     broadcastGame(room);return sendJson(res,200,{ok:true});
