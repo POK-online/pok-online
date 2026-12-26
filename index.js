@@ -31,8 +31,6 @@ loadRooms();
 function makeDeck(){ const d=[]; for(const suit of SUITS) for(const rank of RANKS) d.push({rank,suit,id:rank+suit}); return d; }
 function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=crypto.randomInt(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; }
 function dealCards(g){
-  g.discardMode=null;
-  g.discardModeChooser=g.turn;
   const deck=shuffle(makeDeck());
   g.deck=deck;
   g.discard=[];
@@ -41,14 +39,14 @@ function dealCards(g){
   g.moves.push({text:"Nouvelle donne : "+g.dealSize+" cartes par joueur",system:true});
 }
 function initGame(room){
-  room.game={round:1,turn:0,dealSize:5,discardMode:null,discardModeChooser:0,deck:[],discard:[],hands:[[],[],[],[]],moves:[],pieces:Array.from({length:4},()=>Array.from({length:4},()=>({progress:-1,done:false,hasMoved:false})))};
+  room.game={round:1,turn:0,dealSize:5,deck:[],discard:[],hands:[[],[],[],[]],moves:[],pieces:Array.from({length:4},()=>Array.from({length:4},()=>({progress:-1,done:false,hasMoved:false})))};
   dealCards(room.game);
 }
 function playerSnapshot(room, playerId){
   const p=room.players.find(x=>x.id===playerId);
   if(!p || !room.game) return null;
   const g=room.game;
-  return {type:"game-state",room:publicRoom(room),game:{round:g.round,turn:g.turn,activePlayer:room.players[g.turn]?.name||"",dealSize:g.dealSize,deckCount:g.deck.length,discardCount:g.discard.length,moves:g.moves.slice(-20),handsCount:g.hands.map(h=>h.length),discardMode:g.discardMode||null,discardModeChooser:g.discardModeChooser??g.turn,myHand:g.hands[p.seat-1].map(c=>({...c})),mySeat:p.seat,pieces:g.pieces.map(row=>row.map(x=>({...x}))),isMyTurn:g.turn===p.seat-1,winnerTeam:g.winnerTeam||null,winnerLabel:g.winnerLabel||null}};
+  return {type:"game-state",room:publicRoom(room),game:{round:g.round,turn:g.turn,activePlayer:room.players[g.turn]?.name||"",dealSize:g.dealSize,deckCount:g.deck.length,discardCount:g.discard.length,moves:g.moves.slice(-20),handsCount:g.hands.map(h=>h.length),myHand:g.hands[p.seat-1].map(c=>({...c})),mySeat:p.seat,pieces:g.pieces.map(row=>row.map(x=>({...x}))),isMyTurn:g.turn===p.seat-1,winnerTeam:g.winnerTeam||null,winnerLabel:g.winnerLabel||null}};
 }
 function sendPlayerState(room,playerId,socket){
   const snap=playerSnapshot(room,playerId);
@@ -188,7 +186,6 @@ function applyBasicMove(room, playerId, input){
  if(seat<0)return {status:403,error:"Joueur non reconnu."};
  if(!g)return {status:409,error:"Partie non lancée."};
  if(g.winnerTeam)return {status:409,error:"La partie est terminée : "+g.winnerLabel+" a gagné."};
- if(!g.discardMode)return {status:409,error:"Le premier joueur doit d'abord choisir le mode de défausse."};
  if(g.turn!==seat)return {status:409,error:"Ce n'est pas ton tour."};
  const hand=g.hands[seat],ci=hand.findIndex(c=>c.id===input.cardId);
  if(ci<0)return {status:400,error:"Cette carte n'est pas dans ta main."};
@@ -463,25 +460,6 @@ const server = http.createServer((req, res) => {
   }
 
 
-  const discardModeMatch = url.pathname.match(/^\/api\/rooms\/([A-Z0-9]+)\/discard-mode$/i);
-  if(req.method==="POST" && discardModeMatch) return readBody(req,input=>{
-    const room=roomByCode(discardModeMatch[1]);
-    if(!room)return sendJson(res,404,{error:"Partie introuvable."});
-    if(!input)return sendJson(res,400,{error:"Données invalides."});
-    const seat=room.players.findIndex(x=>x.id===String(input.playerId||""));
-    if(seat<0)return sendJson(res,403,{error:"Joueur non reconnu."});
-    const g=room.game;
-    if(!g)return sendJson(res,409,{error:"Partie non lancée."});
-    if(g.discardMode)return sendJson(res,409,{error:"Le mode de défausse est déjà choisi pour cette donne."});
-    if(seat!==g.discardModeChooser||seat!==g.turn)return sendJson(res,403,{error:"Seul le premier joueur de la donne peut choisir le mode."});
-    if(!["one","all"].includes(input.mode))return sendJson(res,400,{error:"Mode invalide."});
-    g.discardMode=input.mode;
-    g.moves.push({text:room.players[seat].name+" choisit la défausse "+(input.mode==="one"?"une par une":"de toutes les cartes"),system:true});
-    saveRooms();
-    broadcastGame(room);
-    return sendJson(res,200,{ok:true});
-  });
-
   const discardMatch = url.pathname.match(/^\/api\/rooms\/([A-Z0-9]+)\/discard$/i);
   if(req.method==="POST" && discardMatch) return readBody(req,input=>{
     const room=roomByCode(discardMatch[1]);
@@ -491,20 +469,14 @@ const server = http.createServer((req, res) => {
     if(seat<0)return sendJson(res,403,{error:"Joueur non reconnu."});
     const g=room.game;
     if(!g||g.winnerTeam)return sendJson(res,409,{error:"La partie n'est pas disponible."});
-    if(!g.discardMode)return sendJson(res,409,{error:"Le mode de défausse n'a pas été choisi."});
     if(g.turn!==seat)return sendJson(res,409,{error:"Ce n'est pas ton tour."});
     if(hasAnyLegalMove(room,seat))return sendJson(res,409,{error:"Tu as au moins un coup légal : tu ne peux pas défausser."});
     const hand=g.hands[seat];
     if(!hand.length)return sendJson(res,409,{error:"Tu n'as plus de cartes."});
-    if(g.discardMode==="one"){
-      const ci=hand.findIndex(c=>c.id===input.cardId);
-      if(ci<0)return sendJson(res,400,{error:"Choisis une carte de ta main."});
-      const [card]=hand.splice(ci,1);g.discard.push(card);
-      g.moves.push({text:room.players[seat].name+" défausse une carte",seat});
-    }else if(g.discardMode==="all"){
-      g.discard.push(...hand.splice(0));
-      g.moves.push({text:room.players[seat].name+" défausse toutes ses cartes",seat});
-    }else return sendJson(res,400,{error:"Mode de défausse invalide."});
+    const ci=hand.findIndex(c=>c.id===input.cardId);
+    if(ci<0)return sendJson(res,400,{error:"Choisis une carte de ta main."});
+    const [card]=hand.splice(ci,1);g.discard.push(card);
+    g.moves.push({text:room.players[seat].name+" passe et défausse une carte",seat});
     finishDiscardTurn(g,seat);
     saveRooms();
     broadcastGame(room);return sendJson(res,200,{ok:true});
