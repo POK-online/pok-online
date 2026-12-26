@@ -47,7 +47,7 @@ function playerSnapshot(room, playerId){
   const p=room.players.find(x=>x.id===playerId);
   if(!p || !room.game) return null;
   const g=room.game;
-  return {type:"game-state",room:publicRoom(room),game:{round:g.round,turn:g.turn,activePlayer:room.players[g.turn]?.name||"",dealSize:g.dealSize,deckCount:g.deck.length,discardCount:g.discard.length,moves:g.moves.slice(-20),handsCount:g.hands.map(h=>h.length),myHand:g.hands[p.seat-1].map(c=>({...c})),mySeat:p.seat,pieces:g.pieces.map(row=>row.map(x=>({...x}))),isMyTurn:g.turn===p.seat-1,winnerTeam:g.winnerTeam||null,winnerLabel:g.winnerLabel||null,discardMode:g.discardMode||null,hasLegalMove:hasAnyLegalMove(room,p.seat-1)}};
+  return {type:"game-state",room:publicRoom(room),game:{round:g.round,turn:g.turn,activePlayer:room.players[g.turn]?.name||"",dealSize:g.dealSize,deckCount:g.deck.length,discardCount:g.discard.length,moves:g.moves.slice(-20),handsCount:g.hands.map(h=>h.length),myHand:g.hands[p.seat-1].map(c=>({...c})),mySeat:p.seat,pieces:g.pieces.map(row=>row.map(x=>({...x}))),isMyTurn:g.turn===p.seat-1,winnerTeam:g.winnerTeam||null,winnerLabel:g.winnerLabel||null,discardMode:g.discardMode||null,hasLegalMove:hasAnyLegalMove(room,p.seat-1),legalCardIds:g.hands[p.seat-1].filter(c=>hasAnyLegalMove(room,p.seat-1,c.id)).map(c=>c.id),legalChoices:Object.fromEntries(g.hands[p.seat-1].filter(c=>c.rank==="A"||c.rank==="K").map(c=>[c.id,legalChoicesForCard(room,p.seat-1,c)]))}};
 }
 function sendPlayerState(room,playerId,socket){
   const snap=playerSnapshot(room,playerId);
@@ -129,8 +129,8 @@ function finishDiscardTurn(g,seat){
   g.turn=next;
  }
 }
-function hasAnyLegalMove(room,seat){
- const g=room.game,hand=g.hands[seat],partnerSeat=(seat+2)%4;
+function hasAnyLegalMove(room,seat,onlyCardId){
+ const g=room.game,hand=onlyCardId?g.hands[seat].filter(c=>c.id===onlyCardId):g.hands[seat],partnerSeat=(seat+2)%4;
  const canUsePartner=g.pieces[seat].every(x=>x.progress>=64&&x.progress<=67);
  const targetSeats=canUsePartner?[seat,partnerSeat]:[seat];
  for(const card of hand){
@@ -180,6 +180,26 @@ function hasAnyLegalMove(room,seat){
   }
  }
  return false;
+}
+
+function legalChoicesForCard(room,seat,card){
+ const g=room.game,partner=(seat+2)%4,canUsePartner=g.pieces[seat].every(p=>p.progress>=64&&p.progress<=67),targets=canUsePartner?[seat,partner]:[seat],out=[];
+ for(const choice of (card.rank==="A"?[1,11]:[13])){
+  let found=false;
+  for(const ts of targets)for(let pi=0;pi<4&&!found;pi++)for(const route of ["track","lane"]){
+   if(g.pieces[ts][pi].progress<0)continue;
+   const test=JSON.parse(JSON.stringify(room));
+   if(applyBasicMove(test,room.players[seat].id,{cardId:card.id,pieceIndex:pi,targetSeat:ts,choice,route}).ok){found=true;break;}
+  }
+  if(found)out.push(String(choice));
+ }
+ let canExit=false;
+ for(const ts of targets)for(let pi=0;pi<4&&!canExit;pi++)if(g.pieces[ts][pi].progress<0){
+  const test=JSON.parse(JSON.stringify(room));
+  if(applyBasicMove(test,room.players[seat].id,{cardId:card.id,pieceIndex:pi,targetSeat:ts,choice:1}).ok)canExit=true;
+ }
+ if(canExit)out.unshift("exit");
+ return out;
 }
 
 function applyBasicMove(room, playerId, input){
