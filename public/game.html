@@ -1,0 +1,619 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>POK — Version 12</title><style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#eef3fb;font:15px system-ui}header{display:flex;justify-content:space-between;align-items:center;padding:13px 20px;background:#19263a}h1{margin:0;letter-spacing:7px;font-size:clamp(27px,5vw,40px);font-weight:1000;color:#fff;text-shadow:0 3px 0 #080f1c,0 0 16px #75aaff88}header p{margin:2px 0;color:#aab8ca;font-size:12px}button{border:0;border-radius:8px;padding:9px 12px;font-weight:700;cursor:pointer}button:disabled{opacity:.35}main{display:grid;grid-template-columns:minmax(320px,1fr) 320px;gap:14px;max-width:1350px;margin:auto;padding:14px}.game,.panel{background:#19263a;border:1px solid #30415b;border-radius:14px;padding:12px}.status{background:#263a56;border-radius:8px;padding:10px;margin-bottom:10px;font-weight:700}.board{width:min(100%,820px);aspect-ratio:1;margin:auto;display:grid;grid-template-columns:repeat(17,minmax(0,1fr));grid-template-rows:repeat(17,minmax(0,1fr));gap:2px;background:#66758a;padding:5px;border:2px solid #aeb9c8;border-radius:10px;overflow:hidden}.cell{position:relative;background:#faf8f0;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;color:#344;font-size:clamp(7px,1vw,11px);overflow:visible}.track{background:#fff}.start.red{background:#f5aaaa}.start.blue{background:#a9caff}.start.yellow{background:#ffe27d}.start.green{background:#a8e1b4}.lane.red{background:#e98a8a}.lane.blue{background:#83b4f4}.lane.yellow{background:#f5d45e}.lane.green{background:#82d49b}.home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:10%;padding:14%;border:3px solid white;align-items:center;justify-items:center}.home.red{background:#a93636}.home.blue{background:#2865b3}.home.yellow{background:#c59a17}.home.green{background:#23844a}.slot{background:#fff;border-radius:50%;aspect-ratio:1}.center{background:linear-gradient(145deg,#304b70,#14243a);color:#fff;font-size:clamp(30px,8vw,82px);font-weight:1000;letter-spacing:clamp(3px,1vw,12px);text-shadow:0 3px 0 #071321,0 0 12px #9fc5ff88;border:3px solid #d5e2f2;border-radius:12px;z-index:2}.marbles{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:1px}.piece{width:88%;max-width:30px;min-width:10px;aspect-ratio:1;border:2px solid #fff;border-radius:50%;box-shadow:0 2px 4px #1119,inset 0 2px 3px #ffffff88;cursor:pointer;padding:0;flex:0 0 auto;z-index:3}.piece.red{background:#e34b4b}.piece.blue{background:#4389e8}.piece.yellow{background:#f3c83d}.piece.green{background:#35ae68}.home .piece{width:92%;max-width:58px;min-width:18px;border:3px solid #fff;cursor:pointer;aspect-ratio:1;box-shadow:0 3px 6px #0008,inset 0 3px 4px #ffffff88}.home .piece:focus{outline:3px solid #65d6a1;outline-offset:2px}.home:empty{background-image:linear-gradient(135deg,#ffffff12,#00000018)}.legend{display:flex;justify-content:center;gap:15px;padding:10px;color:#c5d0df;font-size:12px}.panel{margin-bottom:12px}.panel h2{font-size:15px;margin:0 0 8px}.hand{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.card{width:43px;height:60px;background:#fff;color:#172337;border:2px solid #d7dce5;font-size:17px}.card.redcard{color:#d33}.card.selected{outline:3px solid #65d6a1;transform:translateY(-3px)}.actions{display:flex;gap:6px}.actions button{flex:1;font-size:11px;padding:8px}.row{display:flex;justify-content:space-between;padding:6px;border-bottom:1px solid #30415b;font-size:12px}.row.active{color:#77e2ae;font-weight:800}.log{max-height:180px;overflow:auto}ol{padding-left:20px;color:#bdc9d9;font-size:11px}.note{font-size:11px;color:#aebbd0;line-height:1.4}@media(max-width:850px){main{grid-template-columns:1fr;padding:8px}.board{width:min(100%,650px)}aside{display:grid;grid-template-columns:1fr 1fr;gap:8px}.panel{margin:0}}@media(max-width:520px){aside{display:block}.panel{margin-bottom:8px}.actions{flex-direction:column}.board{gap:1px;padding:3px}.piece{width:94%;border-width:1px;box-shadow:0 1px 2px #1119}.cell small{font-size:6px!important}.center{font-size:clamp(17px,6vw,28px);letter-spacing:2px}}
+
+/* Phase 12 — responsive and touch refinements */
+html{min-width:0;scroll-behavior:smooth}
+body{min-width:0;overflow-x:hidden}
+header{gap:12px;flex-wrap:wrap}
+header>div{min-width:0}
+main{grid-template-columns:minmax(0,1fr) minmax(260px,320px)}
+.game,.panel{min-width:0}
+.board{max-width:820px;touch-action:manipulation}
+button{min-height:42px;touch-action:manipulation}
+.card{min-width:44px;min-height:60px}
+.piece:focus-visible,button:focus-visible{outline:3px solid #65d6a1;outline-offset:2px}
+.hand{align-items:center}
+.log{overscroll-behavior:contain}
+@media(max-width:850px){
+ main{grid-template-columns:minmax(0,1fr)}
+ aside{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:520px){
+ header{padding:10px 12px}
+ header h1{letter-spacing:4px}
+ main{padding:6px;gap:8px}
+ .game,.panel{padding:9px}
+ .board{width:100%;max-width:100%;gap:1px;padding:3px;border-width:1px}
+ aside{display:block}
+ .panel{margin-bottom:8px}
+ .actions{flex-direction:row;flex-wrap:wrap}
+ .actions button{min-height:44px;font-size:12px}
+ .card{width:clamp(38px,11vw,48px);height:58px;min-width:38px}
+ .legend{gap:8px;flex-wrap:wrap}
+ .row{gap:8px;flex-wrap:wrap}
+ .log{max-height:150px}
+}
+@media(max-width:360px){
+ .board{padding:2px}
+ .home{border-width:1px;padding:10%;gap:5%}
+ .center{font-size:17px;letter-spacing:1px}
+ .card{width:38px;min-width:38px}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ .card.selected{transform:none}
+}
+
+/* Phase 15 — keep marbles inside their board cells */
+button.piece,
+.home .piece{
+  min-height:0 !important;
+  height:auto !important;
+  aspect-ratio:1 / 1;
+  box-sizing:border-box;
+  align-self:center;
+}
+
+
+/* Phase 16 — interface plus lisible et commandes plus confortables */
+:root{color-scheme:dark}
+header{position:relative;box-shadow:0 3px 14px #0004}
+header p{font-size:13px;letter-spacing:.15px}
+header #restart{background:#e5edf8;color:#142238;min-height:44px;padding:10px 16px}
+header #restart:hover{background:#fff;transform:translateY(-1px)}
+.game{box-shadow:0 8px 24px #0002}
+.status{display:flex;align-items:center;gap:10px;min-height:48px;border:1px solid #476486;background:linear-gradient(110deg,#29466a,#263a56);font-size:clamp(13px,2vw,16px);letter-spacing:.1px}
+#playerTitle{font-size:clamp(18px,2.4vw,23px);line-height:1.2;margin-bottom:10px}
+#prompt{margin:0;padding:11px 12px;border-left:4px solid #65d6a1;border-radius:7px;background:#22344b;color:#e3edf9;line-height:1.5;font-size:13px}
+#aceChoices{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#aceChoices button{flex:1 1 105px;min-height:44px;background:#d9e8fb;color:#142238}
+#aceChoices button:hover{background:#fff}
+.hand{gap:8px;margin:14px 0;align-items:center}
+.card{width:clamp(42px,5vw,52px);height:68px;border-radius:9px;font-size:19px;font-weight:800;box-shadow:0 3px 7px #0004;transition:transform .12s,box-shadow .12s,outline-color .12s}
+.card:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 6px 12px #0005}
+.card.selected{outline:3px solid #65d6a1;outline-offset:2px;transform:translateY(-5px);box-shadow:0 7px 14px #0006}
+.card:disabled{opacity:.48;cursor:not-allowed}
+.actions{gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions button{min-height:44px;font-size:12px;line-height:1.25;padding:10px 12px;background:#314967;color:#f5f8fc}
+.actions button:not(:disabled):hover{background:#426184}
+.actions button:disabled{opacity:.38}
+.panel{box-shadow:0 5px 16px #0002}
+.panel h2{font-size:16px;letter-spacing:.2px}
+.row{align-items:center;gap:8px;padding:10px 8px;border-radius:7px;font-size:12px;line-height:1.35}
+.row.active{background:#214a43;color:#9cf2c8;box-shadow:inset 3px 0 #65d6a1}
+.row.active span:first-child{font-size:13px}
+.log{max-height:220px;padding-right:4px;scrollbar-width:thin}
+.log li{padding:3px 0;line-height:1.4}
+.note{line-height:1.55}
+button:focus-visible{outline:3px solid #8cebc0;outline-offset:3px}
+#board{touch-action:manipulation}
+@media(max-width:850px){
+ main{gap:10px}
+ aside{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .panel{padding:11px}
+}
+@media(max-width:520px){
+ header{padding:10px 12px}
+ header #restart{min-height:42px}
+ main{padding:7px;gap:8px}
+ .game,.panel{padding:9px;border-radius:11px}
+ #prompt{font-size:12px;padding:9px 10px}
+ .hand{gap:7px}
+ .card{width:clamp(40px,11vw,49px);height:62px;font-size:18px}
+ .actions{flex-direction:row}
+ .actions button{flex:1 1 125px;min-height:46px;font-size:12px}
+ .row{font-size:11px;padding:9px 6px}
+ .log{max-height:160px}
+}
+@media(max-width:360px){
+ .card{width:38px;height:56px;min-width:0}
+ #aceChoices{gap:5px}
+ #aceChoices button{flex-basis:90px;padding:8px 6px;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{transition:none!important;scroll-behavior:auto!important}
+}
+
+
+#aceChoices{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#aceChoices .route-choice{min-height:44px;padding:10px 14px;border:2px solid #2563eb;border-radius:10px;background:#eff6ff;color:#172554;font-weight:700;cursor:pointer}
+#aceChoices .route-choice:focus{outline:3px solid #f59e0b;outline-offset:2px}
+
+/* Phase 3 online: plateau en aperçu uniquement, actions de jeu désactivées */
+header #restart, aside{display:none!important}
+main{grid-template-columns:minmax(0,1fr)!important;max-width:980px}
+.status{background:#263a56}
+</style></head><body>
+<header><div><h1>POK</h1><p>4 joueurs · 2 équipes · partie locale sur un appareil</p></div><button id="restart">Nouvelle partie</button></header>
+<main><section class="game"><div id="status" class="status"></div><div id="board" class="board"></div><div class="legend"><span>🔴 Rouge</span><span>🔵 Bleu</span><span>🟡 Jaune</span><span>🟢 Vert</span></div></section>
+<aside><section class="panel"><h2 id="playerTitle"></h2><p id="prompt"></p><div id="hand" class="hand"></div><div class="actions"><button id="discardOne">Défausser 1 carte</button><button id="discardAll">Défausser toute la main</button></div></section>
+<section class="panel"><h2>Joueurs</h2><div id="players"></div></section><section class="panel"><h2>Historique</h2><ol id="log"></ol></section></aside></main><script>
+const COLORS=["red","blue","yellow","green"],N={red:"Rouge",blue:"Bleu",yellow:"Jaune",green:"Vert"},START={red:0,blue:16,yellow:32,green:48};
+const ring=[];for(let c=8;c<17;c++)ring.push([0,c]);for(let r=1;r<17;r++)ring.push([r,16]);for(let c=15;c>=0;c--)ring.push([16,c]);for(let r=15;r>=1;r--)ring.push([r,0]);for(let c=0;c<8;c++)ring.push([0,c]);
+// Couloirs repositionnés selon la rotation demandée :
+ // Rouge prend l'ancien emplacement Vert, Vert celui de Jaune,
+ // Jaune celui de Bleu et Bleu celui de Rouge.
+const ENTRY={red:61,blue:13,yellow:29,green:45};
+const lanes={red:[[1,5],[2,5],[3,5],[4,5]],blue:[[5,15],[5,14],[5,13],[5,12]],yellow:[[15,11],[14,11],[13,11],[12,11]],green:[[11,1],[11,2],[11,3],[11,4]]};
+const homes={red:[2,2],blue:[2,12],yellow:[12,12],green:[12,2]};
+let s,selected=null,action=null;
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function freshDeck(){let a=[];for(let suit of ["♠","♥","♦","♣"])for(let r of ["A","2","3","4","5","6","7","8","9","10","J","Q","K"])a.push({r,suit});return shuffle(a)}
+function newGame(){s={players:COLORS.map(color=>({color,team:["red","yellow"].includes(color)?"A":"B",hand:[],pieces:Array.from({length:4},(_,i)=>({id:i,pos:-1,lane:-1,progress:0,done:false,hasMoved:false}))})),turn:0,deck:freshDeck(),round:0,discardMode:null,log:[],winner:null};selected=null;action=null;deal();log("Partie commencée. Départs : 1, 17, 33, 49. Entrées des couloirs : 14, 30, 46, 62.");render()}
+function deal(){const n=[5,4,4][s.round%3];s.round++;for(const p of s.players){p.hand=[];for(let i=0;i<n;i++){if(!s.deck.length)s.deck=freshDeck();p.hand.push(s.deck.pop())}}selected=null;action=null;s.discardMode=null}
+function cur(){return s.players[s.turn]}function log(t){s.log.unshift(t);s.log=s.log.slice(0,30)}
+function pieceAt(pos,exclude){return s.players.flatMap(p=>p.pieces.map(x=>({p,x}))).find(o=>o.x!==exclude&&o.x.pos===pos&&!o.x.done)}
+function board(){const el=document.getElementById("board");el.innerHTML="";let cells={};for(let r=0;r<17;r++)for(let c=0;c<17;c++){let d=document.createElement("div");d.className="cell";d.style.gridRow=r+1;d.style.gridColumn=c+1;el.append(d);cells[r+","+c]=d}
+ring.forEach((xy,i)=>{let d=cells[xy.join(",")];d.classList.add("track");let n=document.createElement("small");n.textContent=i+1;n.style.cssText="position:absolute;top:0;left:1px;font-size:7px;opacity:.5";d.append(n)});
+Object.entries(lanes).forEach(([color,coords])=>coords.forEach((xy,i)=>{let d=cells[xy.join(",")];d.classList.add("lane",color);d.textContent=i+1;d.title="Couloir final "+N[color]+" · case "+(i+1)+" · entrée depuis la case "+(ENTRY[color]+1)}));
+Object.entries(START).forEach(([color,i])=>cells[ring[i].join(",")].classList.add("start",color));
+Object.entries(homes).forEach(([color,xy])=>{let d=cells[xy.join(",")];d.className="cell home "+color;d.style.gridRow=(xy[0]+1)+"/span 3";d.style.gridColumn=(xy[1]+1)+"/span 3";let owner=s.players.find(q=>q.color===color);owner.pieces.forEach((piece,i)=>{if(piece.pos<0&&piece.progress<64&&!piece.done){let z=document.createElement("button");z.className="piece "+color+" home-piece";z.title="Sélectionner la bille "+(i+1)+" de "+N[color]+" dans sa maison";z.setAttribute("aria-label",z.title);z.onclick=()=>choosePiece(color,i);d.append(z)}})});
+let center=cells["8,8"];center.className="cell center";center.style.gridRow="7/span 5";center.style.gridColumn="7/span 5";center.textContent="POK";
+s.players.forEach(p=>p.pieces.forEach(piece=>{
+ let xy=piece.pos>=0?ring[piece.pos]:(piece.progress>=64?lanes[p.color][Math.min(3,piece.progress-64)]:null);
+ if(xy){let d=cells[xy.join(",")],m=document.createElement("button");m.className="piece "+p.color;m.title=N[p.color]+" bille "+(piece.id+1);m.onclick=()=>choosePiece(p.color,piece.id);d.append(m)}
+}));
+}
+
+function sevenMovablePlayers(){
+ const p=cur();
+ if(laneFilled(p)){
+  const partner=s.players.find(q=>q!==p&&q.team===p.team);
+  return partner?[p,partner]:[p];
+ }
+ return [p];
+}
+function sevenSnapshot(){
+ return s.players.flatMap(p=>p.pieces.map(x=>({piece:x,pos:x.pos,progress:x.progress,done:x.done,hasMoved:x.hasMoved})));
+}
+function restoreSevenSnapshot(snap){
+ for(const v of snap){v.piece.pos=v.pos;v.piece.progress=v.progress;v.piece.done=v.done;v.piece.hasMoved=v.hasMoved;}
+}
+function sevenStateKey(left,players){
+ // Include all 16 pieces: a trial move may capture an opponent's piece.
+ return left+"|"+s.players.flatMap(p=>p.pieces.map(x=>[x.pos,x.progress,x.done?1:0,x.hasMoved?1:0].join(","))).join(";");
+}
+function canCompleteSeven(left=7){
+ const players=sevenMovablePlayers(),seen=new Set();
+ function search(remaining){
+  if(remaining===0)return true;
+  const key=sevenStateKey(remaining,players);
+  if(seen.has(key))return false;
+  seen.add(key);
+  for(const p of players){
+   for(const piece of p.pieces){
+    if(piece.done||(piece.pos<0&&piece.progress<64))continue;
+    const opts=routeOptions(piece,1);
+    const routes=opts.both?["lane","track"]:opts.lane.ok?["lane"]:opts.track.ok?["track"]:[];
+    for(const route of routes){
+     const snap=sevenSnapshot(),oldLog=s.log.slice();
+     const ok=moveBy(piece,1,route);
+     if(ok&&search(remaining-1)){
+      restoreSevenSnapshot(snap);s.log=oldLog;return true;
+     }
+     restoreSevenSnapshot(snap);s.log=oldLog;
+    }
+   }
+  }
+  return false;
+ }
+ return search(left);
+}
+
+function hasPlayableJack(color=cur().color){
+ const owner=s.players.find(p=>p.color===color);
+ if(!owner)return false;
+ const own=owner.pieces.filter(x=>x.pos>=0&&!x.done);
+ const other=s.players.filter(q=>q.color!==color).flatMap(q=>q.pieces.filter(x=>x.pos>=0&&!x.done&&x.hasMoved));
+ return own.length>0&&other.length>0;
+}
+function aceChoicesFor(color,piece){
+ if(!piece||piece.done)return [];
+ const choices=[];
+ const owner=s.players.find(p=>p.color===color);
+ if(piece.pos<0&&piece.progress<64){
+  // L'As peut sortir une bille même si une autre bille de cette couleur
+  // circule déjà sur le plateau. Seule la case de départ doit être libre
+  // ou occupée par une bille capturable.
+  if(canExitAt(color,piece))choices.push(["Sortir","out"]);
+  return choices;
+ }
+ for(const [label,value,steps] of [["Avancer de 1","one",1],["Avancer de 11","eleven",11]]){
+  const routes=routeOptions(piece,steps);
+  if(routes.lane.ok||routes.track.ok||!!findRemainderSplit(piece,steps))choices.push([label,value]);
+ }
+ return choices;
+}
+function hasLegalPlay(){
+ const p=cur();
+ const movablePlayers=[p];
+ if(laneFilled(p)){
+  const partner=s.players.find(q=>q!==p&&q.team===p.team);
+  if(partner)movablePlayers.push(partner);
+ }
+ for(const card of p.hand){
+  if(card.r==="A"&&movablePlayers.some(q=>q.pieces.some(x=>aceChoicesFor(q.color,x).length>0)))return true;
+  if(card.r==="K"&&movablePlayers.some(q=>q.pieces.some(x=>x.pos<0&&x.progress<64&&!x.done&&canExitAt(q.color,x))))return true;
+  if(card.r==="J"&&hasPlayableJack(p.color))return true;
+  if(card.r==="7"&&canCompleteSeven(7))return true;
+  const values=card.r==="A"?[1,11]:[card.r==="K"?13:card.r==="Q"?12:card.r==="4"?-4:Number(card.r)];
+  if(values.some(steps=>Number.isFinite(steps)&&steps!==0&&movablePlayers.some(q=>q.pieces.some(x=>(x.pos>=0||x.progress>=64)&&!x.done&&(canMoveBy(x,steps)||!!findRemainderSplit(x,steps))))))return true;
+ }
+ return false;
+}
+
+function inspectMove(piece,steps,route="lane"){
+ const owner=pieceOwner(piece);
+ if(!owner||piece.done||!Number.isInteger(steps)||steps===0)return {ok:false,reason:"Déplacement invalide."};
+ const otherPieces=s.players.flatMap(q=>q.pieces.map(x=>({p:q,x}))).filter(o=>o.x!==piece);
+ // A piece already in its final lane may only move forward.
+ // Lane occupancy is scoped to the same colour: the four lanes are separate.
+ if(piece.progress>=64){
+  if(steps<0)return {ok:false,reason:"Une bille dans le couloir final ne peut pas reculer."};
+  let at=piece.progress,used=0;
+  while(used<steps){
+   let nx=at+1;
+   if(nx>67)return {ok:false,reason:"Arrivée exacte obligatoire : déplacement trop long."};
+   const occ=otherPieces.find(o=>o.p.color===owner.color&&o.x.progress===nx);
+   if(occ){
+    if(occ.p.color!==owner.color)return {ok:false,reason:"Une bille d'une autre couleur bloque le couloir final."};
+    if(used+2>steps||nx+1>67)return {ok:false,reason:"Le saut allié ne permet pas de terminer exactement le déplacement."};
+    const landing=nx+1;
+    if(otherPieces.some(o=>o.p.color===owner.color&&o.x.progress===landing))return {ok:false,reason:"La case d'atterrissage après le saut est occupée."};
+    at=landing;used+=2;
+   }else{at=nx;used++}
+  }
+  return {ok:true,kind:"lane",to:at};
+ }
+ if(piece.pos<0)return {ok:false,reason:"Cette bille est encore dans sa maison."};
+ const dir=Math.sign(steps),count=Math.abs(steps);
+ let at=piece.pos,enteredLane=false,laneAt=64;
+ let capture=null;
+ for(let k=1;k<=count;k++){
+  // The entry square remains part of the outer circuit. The lane is entered
+  // on the next step, not on the step that merely reaches ENTRY.
+  if(dir>0&&at===ENTRY[owner.color]&&route!=="track"){
+   enteredLane=true;
+   laneAt=64;
+   const remaining=count-k;
+   let pos=64,used=0;
+   // La première case du couloir peut elle aussi être franchie :
+   // le saut coûte 2 déplacements (case occupée + case d'atterrissage).
+   const firstBlock=otherPieces.find(o=>o.p.color===owner.color&&o.x.progress===64);
+   if(firstBlock){
+    if(remaining<1||65>67)return {ok:false,reason:"Saut impossible : il faut un déplacement supplémentaire pour franchir la bille."};
+    if(otherPieces.some(o=>o.p.color===owner.color&&o.x.progress===65))return {ok:false,reason:"La case d'atterrissage après le saut est occupée."};
+    pos=65;used=1;
+   }
+   while(used<remaining){
+    const step=pos+1;
+    if(step>67)return {ok:false,reason:"Arrivée exacte obligatoire : déplacement trop long."};
+    const occLane=otherPieces.find(o=>o.p.color===owner.color&&o.x.progress===step);
+    if(occLane){
+     if(used+2>remaining||step+1>67)return {ok:false,reason:"Saut allié impossible avec ce déplacement."};
+     const landing=step+1;
+     if(otherPieces.some(o=>o.p.color===owner.color&&o.x.progress===landing))return {ok:false,reason:"La case d'atterrissage après le saut est occupée."};
+     pos=landing;used+=2;
+    }else{pos=step;used++}
+   }
+   laneAt=pos;
+   break;
+  }
+  const nx=(at+dir+64)%64;
+  const occ=pieceAt(nx,piece);
+  if(occ){
+   // Only the four-step backward card may jump over one occupied square.
+   // The occupied square must be intermediate; landing rules stay unchanged.
+   const capturable=occ.x.hasMoved;
+   const mayJumpBackward=(steps===-4&&dir===-1&&k<count&&capturable);
+   if(mayJumpBackward){
+    // Several capturable pieces may be crossed during a 4-step retreat.
+   }else{
+    if(k!==count)return {ok:false,reason:"Déplacement bloqué : une bille se trouve sur le passage."};
+    if(occ.p.color===owner.color)return {ok:false,reason:"Impossible d'arriver sur une bille de sa propre couleur."};
+    if(!occ.x.hasMoved)return {ok:false,reason:"La bille adverse est protégée sur sa case de départ."};
+    capture=occ.x;
+   }
+  }
+  at=nx;
+ }
+ if(enteredLane)return {ok:true,kind:"lane",to:laneAt,capture};
+ return {ok:true,kind:"track",to:at,capture};
+}
+
+function findRemainderSplit(piece,steps){
+ const owner=pieceOwner(piece),active=cur();
+ if(!owner||owner!==active||steps<=1||piece.pos<0||piece.progress>=64)return null;
+ const inLane=owner.pieces.filter(x=>x.progress>=64&&x.progress<=67);
+ if(inLane.length!==3)return null;
+ const partner=s.players.find(q=>q!==owner&&q.team===owner.team);
+ if(!partner)return null;
+ for(let part=1;part<steps;part++){
+  const first=inspectMove(piece,part,"lane");
+  if(!first.ok||first.kind!=="lane"||first.to<64||first.to>67)continue;
+  const remainder=steps-part;
+  for(const candidate of partner.pieces){
+   if(candidate.done||candidate.pos<0&&candidate.progress<64)continue;
+   const opts=routeOptions(candidate,remainder);
+   if(opts.lane.ok||opts.track.ok){
+    return {ownerColor:owner.color,pieceId:piece.id,part,remainder,
+      partnerColor:partner.color,partnerIds:[candidate.id],target:first.to};
+   }
+  }
+ }
+ return null;
+}
+
+function routeOptions(piece,steps){
+ const lane=inspectMove(piece,steps,"lane");
+ const track=inspectMove(piece,steps,"track");
+ // Offer a route choice only when the two legal routes really produce
+ // different outcomes. For ordinary moves (including the backward 4),
+ // both inspections are identical and the move should happen immediately.
+ const different=lane.ok&&track.ok&&(
+  lane.kind!==track.kind||
+  lane.to!==track.to||
+  lane.capture!==track.capture
+ );
+ return {lane,track,both:different};
+}
+function canMoveBy(piece,steps){const o=routeOptions(piece,steps);return o.lane.ok||o.track.ok}
+function moveBy(piece,steps,route="lane"){
+ const result=inspectMove(piece,steps,route);
+ if(!result.ok){log(result.reason);return false;}
+ const owner=pieceOwner(piece);
+ if(result.capture){
+  result.capture.pos=-1;result.capture.progress=0;result.capture.done=false;result.capture.hasMoved=false;
+  log(N[pieceOwner(result.capture).color]+" est capturé(e) et retourne dans sa maison.");
+ }
+ if(result.kind==="lane"){
+  piece.pos=-1;piece.progress=result.to;
+  if(result.to===67){piece.done=true;log(N[owner.color]+" a terminé une bille !");}
+ }else{
+  piece.pos=result.to;
+  piece.progress=(result.to-START[owner.color]+64)%64;
+ }
+ piece.hasMoved=true;
+ return true;
+}
+
+
+function render(){board();let p=cur();document.getElementById("status").textContent=s.winner?"Victoire de l'équipe "+s.winner:"Tour de "+N[p.color]+" · donne "+s.round+" · "+p.hand.length+" cartes";document.getElementById("playerTitle").textContent=s.winner?"Partie terminée":N[p.color]+" — à toi de jouer";
+let prompt=selected===null?"Choisis une carte, puis clique sur une bille dans ta maison pour la sortir (As ou Roi).":"Carte "+p.hand[selected].r+p.hand[selected].suit+" sélectionnée : clique sur une bille de ta maison pour la sortir si tu as un As ou un Roi.";
+if(action?.type==="seven")prompt="7 en cours : "+(action.used||0)+"/7 déplacements effectués · "+action.left+" restant(s). Chaque clic fait exactement 1 case. Tu peux répartir les 7 pas entre plusieurs billes.";
+if(action?.type==="jack")prompt=action.first?"Valet : choisis une deuxième bille d'une autre couleur sur le circuit.":"Valet : choisis la première bille sur le circuit.";
+if(action?.type==="ace")prompt="As : choisis Sortir, avancer de 1 ou avancer de 11.";
+if(action?.type==="routeChoice")prompt="Les deux trajets sont possibles : choisis où aller.";
+if(action?.type==="splitPartner")prompt="Ta dernière bille peut rentrer. Choisis une bille de ton partenaire pour effectuer exactement les déplacements restants.";
+if(s.discardMode==="all")prompt+=" · Mode de défausse de cette donne : toute la main.";
+else if(s.discardMode==="one")prompt+=" · Mode de défausse de cette donne : une carte.";
+document.getElementById("prompt").textContent=prompt;
+let aceBox=document.getElementById("aceChoices");
+if(!aceBox){aceBox=document.createElement("div");aceBox.id="aceChoices";document.getElementById("prompt").insertAdjacentElement("afterend",aceBox)}
+aceBox.innerHTML="";
+if(action?.type==="ace"){
+ const owner=s.players.find(p=>p.color===action.color),piece=owner?.pieces[action.id];
+ const opts=aceChoicesFor(action.color,piece);
+ for(const [label,value] of opts){const b=document.createElement("button");b.textContent=label;b.onclick=()=>resolveAce(value);aceBox.append(b)}
+}
+if(action?.type==="routeChoice"){
+ const title=document.createElement("strong");
+ title.textContent="Choisis ton trajet :";
+ title.style.display="block";
+ title.style.margin="10px 0 6px";
+ aceBox.append(title);
+ const track=document.createElement("button");
+ track.type="button";track.className="route-choice";
+ track.textContent="Continuer sur le plateau extérieur";
+ track.onclick=()=>resolveRouteChoice("track");
+ const lane=document.createElement("button");
+ lane.type="button";lane.className="route-choice";
+ lane.textContent="Entrer dans la colonne finale";
+ lane.onclick=()=>resolveRouteChoice("lane");
+ aceBox.append(track,lane);
+}
+let hand=document.getElementById("hand");hand.innerHTML="";p.hand.forEach((c,i)=>{let b=document.createElement("button");b.className="card "+("♥♦".includes(c.suit)?"redcard ":"")+(selected===i?"selected":"");b.textContent=c.r+c.suit;b.disabled=!!s.winner||!!action||(c.r==="J"&&!hasPlayableJack(p.color))||(c.r==="A"&&!p.pieces.some(x=>aceChoicesFor(p.color,x).length>0));b.onclick=()=>{selected=i;render()};hand.append(b)});
+document.getElementById("players").innerHTML=s.players.map((q,i)=>`<div class="row ${i===s.turn?"active":""}"><span>${N[q.color]} ${i===s.turn?"◀":""}</span><span>${q.pieces.filter(x=>x.pos>=0).length}/4 en piste · ${q.pieces.filter(x=>x.progress>=64&&x.progress<=67).length}/4 au but</span></div>`).join("");document.getElementById("log").innerHTML=s.log.map(x=>"<li>"+x+"</li>").join("");document.getElementById("discardOne").disabled=!p.hand.length||!!action||!!s.winner||hasLegalPlay();document.getElementById("discardAll").disabled=!p.hand.length||!!action||!!s.winner||hasLegalPlay()}
+
+function resolveRouteChoice(route){
+ if(action?.type!=="routeChoice")return;
+ const a={...action};action=null;
+ const owner=s.players.find(p=>p.color===a.color),piece=owner?.pieces[a.id];
+ if(!owner||!piece){selected=null;render();return}
+ if(!moveBy(piece,a.steps,route)){action=null;render();return}
+ if(a.fromSeven){
+  a.used=(a.used||0)+1;
+  a.left=7-a.used;
+  log("7 : déplacement "+a.used+"/7 effectué.");
+  if(a.used===7){log("Les 7 déplacements sont terminés.");finish();return}
+  action={type:"seven",left:a.left,used:a.used};
+  if(!canCompleteSeven(a.left)){
+   restoreSevenSnapshot(a.snapshot);s.log=a.oldLog;action={type:"seven",left:a.left+1,used:a.used-1};
+   log("Ce choix ne permet pas de terminer les 7 déplacements : déplacement annulé.");render();return
+  }
+  render();return;
+ }
+ log(N[a.color]+" choisit "+(route==="lane"?"d'entrer dans la colonne finale.":"de continuer sur le circuit."));
+ finish();
+}
+
+function canExitAt(color,piece){
+ const occ=pieceAt(START[color],piece);
+ return !occ||occ.x.hasMoved;
+}
+function placeFromHome(color,piece){
+ const occ=pieceAt(START[color],piece);
+ if(occ){
+  if(!occ.x.hasMoved)return false;
+  occ.x.pos=-1;occ.x.progress=0;occ.x.done=false;occ.x.hasMoved=false;
+  log("Une bille "+N[occ.p.color]+" est capturée sur la case de départ et retourne dans sa maison.");
+ }
+ piece.pos=START[color];piece.progress=0;piece.done=false;piece.hasMoved=false;
+ return true;
+}
+
+function resolveAce(choice){
+ if(action?.type!=="ace")return;
+ const {color,id}=action,owner=s.players.find(p=>p.color===color),piece=owner?.pieces[id];
+ if(!owner||!piece||!canControlColor(color)){action=null;render();return}
+ if(choice==="out"){
+  if(piece.pos>=0||piece.progress>=64||piece.done){log("Cette bille n'est plus dans sa maison.");action=null;render();return}
+  if(!canExitAt(color,piece)){log("La case de départ est occupée par une bille protégée.");action=null;render();return}
+  if(!placeFromHome(color,piece)){log("Sortie impossible sur cette case.");action=null;render();return}
+  log(N[color]+" sort une bille avec un As.");finish();return;
+ }
+ if(piece.pos<0&&piece.progress<64){log("Il faut choisir Sortir pour une bille encore dans sa maison.");render();return}
+ const steps=choice==="eleven"?11:1;
+ const opts=routeOptions(piece,steps);
+ if(!opts.lane.ok){const split=findRemainderSplit(piece,steps);if(split){action={type:"splitPartner",...split};render();return}}
+ if(opts.both){action={type:"routeChoice",color,id,steps,fromAce:true};render();return}
+ if(!opts.lane.ok&&!opts.track.ok){log(opts.lane.reason||opts.track.reason);render();return}
+ if(!moveBy(piece,steps,opts.lane.ok?"lane":"track")){render();return}
+ log(N[color]+" avance de "+steps+" case(s) avec un As.");finish();
+}
+
+function canControlColor(color){
+ if(color===cur().color)return true;
+ const owner=s.players.find(p=>p.color===color);
+ return !!owner&&owner.team===cur().team&&laneFilled(cur());
+}
+
+function choosePiece(color,id){if(s.winner)return;
+ if(action?.type==="splitPartner"){
+  const a={...action};
+  if(color!==a.partnerColor){log("Choisis une bille de ton partenaire pour le reliquat.");render();return}
+  const partner=s.players.find(p=>p.color===color),partnerPiece=partner?.pieces[id];
+  if(!partnerPiece){render();return}
+  const opts=routeOptions(partnerPiece,a.remainder);
+  if(!opts.lane.ok&&!opts.track.ok){log("Cette bille ne peut pas effectuer exactement le reliquat.");render();return}
+  const own=s.players.find(p=>p.color===a.ownerColor)?.pieces[a.pieceId];
+  const snap=sevenSnapshot(),oldLog=s.log.slice();
+  action=null;
+  if(!own||!moveBy(own,a.part,"lane")){
+   restoreSevenSnapshot(snap);s.log=oldLog;log("Le déplacement de ta dernière bille est impossible.");render();return;
+  }
+  const route=opts.lane.ok?"lane":"track";
+  if(!moveBy(partnerPiece,a.remainder,route)){
+   restoreSevenSnapshot(snap);s.log=oldLog;log("Le reliquat du partenaire est impossible : coup annulé.");render();return;
+  }
+  log("Carte partagée : "+N[a.ownerColor]+" rentre sa dernière bille, puis "+N[color]+" effectue les "+a.remainder+" déplacement(s) restants.");
+  finish();return;
+ }
+ if(action?.type==="seven"){
+ if((action.used||0)>=7){log("Le 7 est déjà entièrement joué : exactement 7 déplacements.");finish();return}
+ const owner=s.players.find(p=>p.color===color);
+ const allowed=owner&&canControlColor(color);
+ if(!allowed){log("Tu peux répartir le 7 sur tes billes"+(laneFilled(cur())?" et celles de ton partenaire.":"."));render();return}
+ const piece=owner.pieces[id];
+ if(piece.pos<0&&piece.progress<64){log("Une bille dans la maison ne peut pas avancer avec le 7.");render();return}
+ const before=sevenSnapshot(),oldLog=s.log.slice(),oldLeft=action.left,oldUsed=action.used||0;
+ const opts=routeOptions(piece,1);
+ if(opts.both){action={type:"routeChoice",color,id,steps:1,fromSeven:true,left:oldLeft,used:oldUsed,snapshot:before,oldLog};render();return}
+ if(!opts.lane.ok&&!opts.track.ok){log(opts.lane.reason||opts.track.reason);render();return}
+ if(!moveBy(piece,1,opts.lane.ok?"lane":"track")){render();return}
+ action.used=oldUsed+1;
+ action.left=7-action.used;
+ log("7 : déplacement "+action.used+"/7 effectué.");
+ if(action.used===7){log("Les 7 déplacements sont terminés.");finish()}
+ else if(!canCompleteSeven(action.left)){
+  restoreSevenSnapshot(before);s.log=oldLog;action.left=oldLeft;action.used=oldUsed;
+  log("Ce pas ne permettrait pas de terminer les 7 déplacements : choix annulé.");
+  render();
+ }else render();
+ return
+}
+ if(action?.type==="jack"){let candidate=s.players.find(p=>p.color===color)?.pieces[id];if(!candidate||candidate.pos<0||candidate.done){log("Le Valet ne concerne que des billes sur le circuit extérieur.");render();return}if(!action.first){if(color!==cur().color){log("Valet : commence par sélectionner une bille de ta propre couleur.");render();return}action.first={color,id};render();return}
+ if(color===action.first.color&&id===action.first.id){log("Choisis une autre bille.");render();return}
+ if(color===action.first.color){log("Les deux billes doivent être de couleurs différentes.");render();return}
+ let first=s.players.find(p=>p.color===action.first.color).pieces[action.first.id];if(first.pos<0||candidate.pos<0){log("Échange impossible.");return}if(!candidate.hasMoved){log("Valet : l'autre bille doit avoir déjà quitté sa case de départ.");render();return}let temp=first.pos;first.pos=candidate.pos;candidate.pos=temp;
+ let firstOwner=pieceOwner(first),candidateOwner=pieceOwner(candidate);
+ first.progress=(first.pos-START[firstOwner.color]+64)%64;
+ candidate.progress=(candidate.pos-START[candidateOwner.color]+64)%64;
+ log("Valet : échange entre "+N[action.first.color]+" et "+N[color]+".");finish();return}
+ if(selected===null){log("Choisis d'abord une carte.");render();return}const owner=s.players.find(q=>q.color===color);
+ const partnerAllowed=owner&&canControlColor(color)&&owner.color!==cur().color;
+ if(color!==cur().color&&!partnerAllowed){log("Tu peux jouer les billes du partenaire seulement après avoir rentré tes quatre billes.");render();return}
+ const p=owner,piece=p.pieces[id],card=cur().hand[selected];
+ if(card.r==="J"){
+  if(!hasPlayableJack(cur().color)){log("Valet impossible : aucune paire de billes échangeables.");render();return}
+  action={type:"jack",first:null};render();return
+ }
+ if(card.r==="A"){
+  const choices=aceChoicesFor(color,piece);
+  if(!choices.length){log("Aucune action possible avec cette bille et cet As.");render();return}
+  action={type:"ace",color,id};render();return
+ }
+ if(card.r==="7"){
+ if(!canCompleteSeven(7)){log("Tu ne peux pas jouer le 7 : aucune combinaison ne permet de faire exactement 7 cases.");render();return}
+ action={type:"seven",left:7,used:0};render();return
+}
+ if(card.r==="K"&&piece.pos<0&&piece.progress<64){
+  if(!canControlColor(color)){log("Tu ne peux sortir les billes du partenaire qu'après avoir rentré tes quatre billes.");render();return}
+  if(!canExitAt(color,piece)){log("La case de départ est occupée par une bille protégée.");render();return}
+  if(!placeFromHome(color,piece)){log("Sortie impossible sur cette case.");render();return}
+  log(N[color]+" sort une bille avec Roi.");finish();return
+ }
+ if(piece.pos<0&&piece.progress<64){log("Il faut un As ou un Roi pour sortir cette bille.");render();return}
+ let steps=card.r==="K"?13:card.r==="Q"?12:card.r==="4"?-4:Number(card.r);
+ const opts=routeOptions(piece,steps);
+ if(steps>1&&!opts.lane.ok){
+  const split=findRemainderSplit(piece,steps);
+  if(split){
+   action={type:"splitPartner",...split};
+   render();return;
+  }
+ }
+ if(opts.both){action={type:"routeChoice",color,id,steps};render();return}
+ if(!opts.lane.ok&&!opts.track.ok){log(opts.lane.reason||opts.track.reason);render();return}
+ if(!moveBy(piece,steps,opts.lane.ok?"lane":"track")){render();return}
+ log(N[color]+" avance de "+steps+" case(s).");finish()
+}
+function stepOne(piece){return moveBy(piece,1)}
+
+// Une couleur a terminé lorsque ses quatre billes occupent les quatre cases distinctes 1 à 4.
+function laneFilled(player){
+ if(!player||player.pieces.length!==4)return false;
+ const slots=player.pieces.map(x=>x.progress).sort((a,b)=>a-b);
+ return slots.every((v,i)=>v===64+i);
+}
+function pieceOwner(piece){return s.players.find(q=>q.pieces.includes(piece))}
+function finish(){if(selected!==null){cur().hand.splice(selected,1)}selected=null;action=null;checkWin();if(!s.winner)advance();else render()}
+function checkWin(){
+ const teams={A:["red","yellow"],B:["blue","green"]};
+ for(const [team,colors] of Object.entries(teams)){
+  const players=colors.map(c=>s.players.find(p=>p.color===c));
+  if(players.every(p=>laneFilled(p))){
+   s.winner=team==="A"?"Rouge et Jaune":"Bleu et Vert";
+   log("Victoire de l’équipe "+s.winner+" : les huit cases finales (1 à 4 pour chaque couleur) sont occupées.");
+   return true;
+  }
+ }
+ return false;
+}
+function advance(){
+ if(s.players.every(p=>p.hand.length===0)){
+  s.turn=(s.turn+1)%4;
+  deal();
+  log("Nouvelle distribution : "+cur().hand.length+" cartes par joueur.");
+ }else{
+  do{s.turn=(s.turn+1)%4}while(!cur().hand.length);
+ }
+ render();
+}
+function discard(all){
+ let p=cur();if(!p.hand.length||action||s.winner)return;
+ if(hasLegalPlay()){log("Défausse interdite : tu as au moins un coup légal à jouer.");render();return}
+ if(s.discardMode===null){
+  s.discardMode=all?"all":"one";
+  log(N[p.color]+" choisit le mode de défausse pour toute cette donne : "+(all?"toute la main":"une carte")+".");
+ }else{all=s.discardMode==="all"}
+ if(all){p.hand=[];log(N[p.color]+" défausse toute sa main.")}
+ else{let i=selected===null?0:selected;if(i<0||i>=p.hand.length)i=0;let c=p.hand.splice(i,1)[0];log(N[p.color]+" défausse "+c.r+c.suit+".")}
+ selected=null;advance()
+}
+document.getElementById("discardOne").onclick=()=>discard(false);document.getElementById("discardAll").onclick=()=>discard(true);document.getElementById("restart").onclick=()=>{if(confirm("Recommencer la partie ?"))newGame()};newGame();
+</script>
+<script>
+document.querySelectorAll('#board').forEach(el=>el.style.pointerEvents='none');
+</script>
+</body></html>
