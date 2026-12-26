@@ -7,6 +7,7 @@ const { WebSocketServer } = require("ws");
 const PORT = Number(process.env.PORT || 3000);
 const rooms = new Map();
 const HTML = fs.readFileSync(path.join(__dirname, "public", "index.html"));
+const GAME_HTML = fs.readFileSync(path.join(__dirname, "public", "game.html"));
 
 function sendJson(res, status, data) {
   res.writeHead(status, {
@@ -31,7 +32,9 @@ function publicRoom(room) {
     code: room.code,
     players: room.players.map(p => ({ id: p.id, name: p.name, seat: p.seat })),
     maxPlayers: 4,
-    status: room.players.length === 4 ? "ready" : "waiting",
+    status: room.started ? "started" : (room.players.length === 4 ? "ready" : "waiting"),
+    started: !!room.started,
+    hostId: room.hostId,
     createdAt: room.createdAt
   };
 }
@@ -67,12 +70,16 @@ const server = http.createServer((req, res) => {
   }
   const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
 
+  if (req.method === "GET" && url.pathname === "/game") {
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+    return res.end(GAME_HTML);
+  }
   if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html")) {
     res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
     return res.end(HTML);
   }
   if (req.method === "GET" && url.pathname === "/health") {
-    return sendJson(res, 200, { ok: true, service: "POK Online server", status: "running", version: "0.2.0" });
+    return sendJson(res, 200, { ok: true, service: "POK Online server", status: "running", version: "0.3.0" });
   }
   if (req.method === "POST" && url.pathname === "/api/rooms") {
     return readBody(req, input => {
@@ -82,6 +89,7 @@ const server = http.createServer((req, res) => {
       const player = { id: crypto.randomUUID(), name: safeName(input.name, "Joueur 1"), seat: 1 };
       const room = {
         code, players: [player], clients: new Set(),
+        hostId: player.id, started: false,
         createdAt: new Date().toISOString()
       };
       rooms.set(code, room);
@@ -104,6 +112,24 @@ const server = http.createServer((req, res) => {
       room.players.push(player);
       broadcast(room);
       return sendJson(res, 200, { room: publicRoom(room), player });
+    });
+  }
+
+  const startMatch = url.pathname.match(/^\/api\/rooms\/([A-Z0-9]+)\/start$/i);
+  if (req.method === "POST" && startMatch) {
+    return readBody(req, input => {
+      if (!input) return sendJson(res, 400, { error: "Données invalides." });
+      const room = roomByCode(startMatch[1]);
+      if (!room) return sendJson(res, 404, { error: "Partie introuvable." });
+      if (String(input.playerId || "") !== room.hostId)
+        return sendJson(res, 403, { error: "Seul le créateur du salon peut lancer la partie." });
+      if (room.players.length !== 4)
+        return sendJson(res, 409, { error: "Il faut quatre joueurs pour lancer la partie." });
+      room.started = true;
+      broadcast(room);
+      const message = JSON.stringify({ type: "game-started", room: publicRoom(room) });
+      for (const client of room.clients) if (client.readyState === 1) client.send(message);
+      return sendJson(res, 200, { room: publicRoom(room), started: true });
     });
   }
 
