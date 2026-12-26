@@ -4,12 +4,12 @@
 #board{display:block;width:100%;height:auto;touch-action:manipulation}
 .board-cell{stroke:#536174;stroke-width:1.2}.board-number{font:16px system-ui;fill:#26354a;text-anchor:middle;dominant-baseline:middle;font-weight:900}
 .board-home{stroke:#536174;stroke-width:1.5}.board-piece{stroke:#fff;stroke-width:2}.board-piece-label{font:bold 11px system-ui;fill:#fff;text-anchor:middle;dominant-baseline:middle}
-#status{font-size:12px;color:#aab8ca;margin-bottom:4px}.turn{font-size:17px;font-weight:800;margin-bottom:8px}.marble{cursor:pointer;pointer-events:all}.marble.ready{stroke:#f5c542;stroke-width:5}
+#status{font-size:12px;color:#aab8ca;margin-bottom:4px}.turn{font-size:17px;font-weight:800;margin-bottom:8px}.player-names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:5px 0 8px}.player-tag{font-size:13px;font-weight:800;padding:5px 7px;border-radius:6px;background:#26364d}.possibilities{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.possibilities button{flex:1 1 auto;min-width:80px}.possibility-note{font-size:13px;color:#c5d2e2;margin:5px 0}.marble{cursor:pointer;pointer-events:all}.marble.ready{stroke:#f5c542;stroke-width:5}
 @media(max-width:520px){body{padding:3px}main{width:100%}.panel{padding:7px;margin:5px 0}#boardWrap{padding:1px;margin:5px 0;width:100%}.cards{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.card{min-height:58px;font-size:18px}}
 </style></head><body><main><div id="boardWrap"><svg id="board" viewBox="0 0 700 700" role="img" aria-label="Plateau POK avec 64 cases"></svg></div>
-<div class="panel" id="gameControls"><div id="status">Connexion…</div><div class="turn" id="turn">En attente…</div><div id="winner" style="display:none;font-size:18px;font-weight:900"></div><div id="hand" class="cards"></div><div id="discardControls"></div></div></main>
+<div class="panel" id="gameControls"><div id="status">Connexion…</div><div class="turn" id="turn">En attente…</div><div id="winner" style="display:none;font-size:18px;font-weight:900"></div><div id="playerNames" class="player-names"></div><div id="hand" class="cards"></div><div id="possibilities"></div><div id="discardControls"></div></div></main>
 <script>
-const q=new URLSearchParams(location.search),code=q.get("code"),playerId=q.get("playerId");let state=null,selected=null;
+const q=new URLSearchParams(location.search),code=q.get("code"),playerId=q.get("playerId");let state=null,selected=null,selectedChoice=null;
 function status(t,err=false){let e=document.getElementById("status");e.textContent=t;e.className=err?"error":""}
 
 const seatColors=["#d93645","#2875d2","#e4b928","#26965a"];
@@ -41,13 +41,28 @@ function draw(d){
  if(d.game.winnerLabel){win.style.display="block";win.textContent="🏆 Victoire : "+d.game.winnerLabel;}
  else{win.style.display="none";win.textContent="";}
  document.getElementById("turn").textContent=d.game.winnerLabel?"Partie terminée":d.game.activePlayer+(d.game.isMyTurn?" · À toi":" · En attente");
+ const colors=["#d93645","#2875d2","#e4b928","#26965a"],names=["Rouge","Bleu","Jaune","Vert"];
+ document.getElementById("playerNames").innerHTML=[...d.room.players].sort((a,b)=>a.seat-b.seat).map(p=>{const i=p.seat-1;return `<div class="player-tag" style="border-left:5px solid ${colors[i]}">${names[i]} : ${escapeHtml(p.name)}</div>`}).join("");
  document.getElementById("hand").innerHTML=d.game.myHand.map(c=>`<button class="card ${c.suit==="♥"||c.suit==="♦"?"red":""} ${selected===c.id?"sel":""}" data-card="${c.id}" ${!d.game.isMyTurn?"disabled":""}>${c.rank}<br>${c.suit}</button>`).join("");
- document.querySelectorAll("[data-card]").forEach(b=>b.onclick=()=>{selected=b.dataset.card;draw(state)});
- const dc=document.getElementById("discardControls");
- if(!d.game.isMyTurn||d.game.myHand.length===0||d.game.winnerLabel){dc.innerHTML="";return;}
+ document.querySelectorAll("[data-card]").forEach(b=>b.onclick=()=>{selected=b.dataset.card;selectedChoice=null;draw(state)});
+ const pc=document.getElementById("possibilities"),dc=document.getElementById("discardControls");
+ pc.innerHTML="";dc.innerHTML="";
+ if(!d.game.isMyTurn||d.game.winnerLabel)return;
+ const card=d.game.myHand.find(x=>x.id===selected);
+ if(card){
+  if(card.rank==="A"&&d.game.hasLegalMove){
+   const mine=d.game.mySeat-1,partner=(mine+2)%4,canPartner=d.game.pieces[mine].every(p=>p.progress>=64&&p.progress<=67);
+   const hasHome=d.game.pieces[mine].some(p=>p.progress<0)||(canPartner&&d.game.pieces[partner].some(p=>p.progress<0));
+   pc.innerHTML=`<div class="possibility-note">As : choisis l’action, puis touche une bille.</div><div class="possibilities">${hasHome?'<button class="piece" data-choice="exit">Sortir</button>':""}<button class="piece" data-choice="1">Jouer 1</button><button class="piece" data-choice="11">Jouer 11</button></div>`;
+   pc.querySelectorAll("[data-choice]").forEach(b=>b.onclick=()=>{selectedChoice=b.dataset.choice;pc.querySelectorAll("[data-choice]").forEach(x=>x.classList.toggle("selected",x===b));});
+  }else if(card.rank==="K"&&d.game.hasLegalMove)pc.innerHTML='<div class="possibility-note">Roi : sortir une bille ou avancer de 13. Touche une bille.</div>';
+  else if(card.rank==="7"&&d.game.hasLegalMove)pc.innerHTML='<div class="possibility-note">7 : répartir exactement 7 cases entre plusieurs billes.</div>';
+  else if(card.rank==="J"&&d.game.hasLegalMove)pc.innerHTML='<div class="possibility-note">Valet : échanger deux billes du circuit extérieur.</div>';
+  else if(d.game.hasLegalMove)pc.innerHTML=`<div class="possibility-note">Déplacement : ${card.rank==="Q"?"12":card.rank==="4"?"reculer de 4":card.rank} case(s). Touche une bille.</div>`;
+ }
  if(!d.game.hasLegalMove){
   if(!d.game.discardMode){
-   dc.innerHTML=`<div class="muted">Choix pour cette donne</div><button class="piece" id="modeOne">Défausser une carte</button><button class="piece" id="modeAll">Défausser toute la main</button>`;
+   dc.innerHTML=`<div class="possibility-note">Aucun coup possible : choisis comment passer.</div><div class="possibilities"><button class="piece" id="modeOne">Défausser une carte</button><button class="piece" id="modeAll">Défausser toute la main</button></div>`;
    document.getElementById("modeOne").onclick=()=>setDiscardMode("one");
    document.getElementById("modeAll").onclick=()=>setDiscardMode("all");
   }else{
@@ -55,7 +70,7 @@ function draw(d){
    dc.innerHTML=`<button class="piece" id="passButton">${label}</button>`;
    document.getElementById("passButton").onclick=()=>discard();
   }
- }else dc.innerHTML="";
+ }
  document.querySelectorAll(".marble").forEach(m=>m.onclick=()=>{
   if(!state.game.isMyTurn||!selected)return;
   const seat=Number(m.dataset.seat),pi=Number(m.dataset.piece),mine=state.game.mySeat-1;
@@ -64,6 +79,8 @@ function draw(d){
   play(pi,seat);
  });
 }
+function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
 async function setDiscardMode(mode){
  try{const r=await fetch(`/api/rooms/${code}/discard-mode`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({playerId,mode})});const d=await r.json();if(!r.ok)throw Error(d.error);status("Mode choisi pour cette donne.");}
  catch(e){status(e.message,true)}
@@ -81,8 +98,11 @@ async function discard(){
 async function play(pieceIndex,targetSeat){
  const c=state.game.myHand.find(x=>x.id===selected);if(!c)return;
  const mySeat=state.game.mySeat-1;if(targetSeat===undefined)targetSeat=mySeat;
- let choice=1,body={playerId,cardId:selected,pieceIndex};if(targetSeat!==mySeat)body.targetSeat=targetSeat;
- const selectedPiece=state.game.pieces[targetSeat][pieceIndex]; if(c.rank==="A"&&selectedPiece&&selectedPiece.progress>=0){let a=prompt("As : avancer de 1 ou 11 ?","1");if(a===null)return;choice=+a;body.choice=choice;} if(c.rank==="A"&&selectedPiece&&selectedPiece.progress<0){body.choice=1;}
+ let choice=selectedChoice==="11"?11:1,body={playerId,cardId:selected,pieceIndex};if(targetSeat!==mySeat)body.targetSeat=targetSeat;
+ const selectedPiece=state.game.pieces[targetSeat][pieceIndex];
+ if(c.rank==="A"&&selectedPiece&&selectedPiece.progress>=0&&!["1","11"].includes(selectedChoice))return status("Choisis Jouer 1 ou Jouer 11 sous tes cartes.",true);
+ if(c.rank==="A"&&selectedPiece&&selectedPiece.progress<0)body.choice=1;
+ else if(c.rank==="A")body.choice=choice;
  const pieceState=state.game.pieces[targetSeat][pieceIndex];
  const stepMap={"2":2,"3":3,"4":-4,"5":5,"6":6,"8":8,"9":9,"10":10,"Q":12,"K":13,"A":choice};
  const steps=stepMap[c.rank];
