@@ -96,11 +96,12 @@ function renderRoom(room) {
 }
 function showGameScreen(){
   $("home").classList.add("hidden");$("lobby").classList.add("hidden");$("gameScreen").classList.remove("hidden");
+  if(currentRoom && currentPlayer) $("gameFrame").src="/game?code="+encodeURIComponent(currentRoom.code)+"&playerId="+encodeURIComponent(currentPlayer.id);
 }
 function connectSocket(code){
   if(socket){socket.close();socket=null;}
   const scheme=location.protocol==="https:"?"wss":"ws";
-  socket=new WebSocket(`${scheme}://${location.host}/ws?code=${encodeURIComponent(code)}`);
+  socket=new WebSocket(`${scheme}://${location.host}/ws?code=${encodeURIComponent(code)}&playerId=${encodeURIComponent(currentPlayer?.id||"")}`);
   socket.onopen=()=>{$("connection").textContent="En direct";};
   socket.onmessage=event=>{
     let msg;try{msg=JSON.parse(event.data)}catch{return;}
