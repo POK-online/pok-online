@@ -288,7 +288,7 @@ function applyBasicMove(room, playerId, input){
   }
   g.pieces=trial.pieces;
   g.moves.push({text:room.players[seat].name+" répartit un 7 entre ses billes"+(ownAllHome?" et celles de son partenaire":""),seat,card:card.id});
- } else if((card.rank==="A"||card.rank==="K")&&piece.progress===-1){
+ } else if((card.rank==="A"||card.rank==="K")&&piece.progress<0){
   piece.progress=0; piece.hasMoved=false; const pos=start;
   for(let o=0;o<4;o++)for(let j=0;j<4;j++)if(o!==moveSeat&&g.pieces[o][j].progress>=0&&(o*16+g.pieces[o][j].progress)%64===pos)g.pieces[o][j].progress=-1;
   g.moves.push({text:room.players[seat].name+" sort une bille",seat,card:card.id});
