@@ -1,11 +1,11 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>POK — jeu en ligne</title>
-<style>*{box-sizing:border-box}body{margin:0;padding:14px;background:#101827;color:#eef3fb;font:15px system-ui}main{width:100%;max-width:1500px;margin:auto}.panel{background:#19263a;border:1px solid #30415b;border-radius:12px;padding:10px;margin:8px 0}.muted{color:#aab8ca}.turn{font-size:20px;font-weight:800}.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.card{background:white;color:#152238;border:2px solid transparent;border-radius:8px;min-height:66px;display:grid;place-content:center;text-align:center;font-size:20px;font-weight:800}.card.sel{border-color:#f5c542}.red{color:#d52e43}.piece{border:1px solid #52647e;border-radius:9px;padding:10px 4px;background:#263a56;color:white;font-weight:700;margin:3px}.seat{display:flex;justify-content:space-between;padding:7px;border-bottom:1px solid #34415d}.notice{background:#173d35;border:1px solid #2f8d6a;padding:12px;border-radius:10px;line-height:1.4} .error{color:#ffaaaa}
-#boardWrap{background:#f4f0e5;border-radius:14px;padding:8px;width:100%;max-width:none;margin:12px auto;box-shadow:0 4px 18px #0005}
+<style>*{box-sizing:border-box}body{margin:0;padding:0;background:#101827;color:#eef3fb;font:15px system-ui}main{width:100%;max-width:1500px;margin:auto}.panel{background:#19263a;border:1px solid #30415b;border-radius:12px;padding:10px;margin:8px 0}.muted{color:#aab8ca}.turn{font-size:20px;font-weight:800}.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.card{background:white;color:#152238;border:2px solid transparent;border-radius:8px;min-height:66px;display:grid;place-content:center;text-align:center;font-size:20px;font-weight:800}.card.sel{border-color:#f5c542}.red{color:#d52e43}.piece{border:1px solid #52647e;border-radius:9px;padding:10px 4px;background:#263a56;color:white;font-weight:700;margin:3px}.seat{display:flex;justify-content:space-between;padding:7px;border-bottom:1px solid #34415d}.notice{background:#173d35;border:1px solid #2f8d6a;padding:12px;border-radius:10px;line-height:1.4} .error{color:#ffaaaa}
+#boardWrap{background:#f4f0e5;border-radius:0;padding:0;width:100%;max-width:none;margin:0 auto;box-shadow:0 4px 18px #0005}
 #board{display:block;width:100%;height:auto;touch-action:manipulation}
 .board-cell{stroke:#536174;stroke-width:1.2}.board-number{font:16px system-ui;fill:#26354a;text-anchor:middle;dominant-baseline:middle;font-weight:900}
 .board-home{stroke:#536174;stroke-width:1.5}.board-piece{stroke:#fff;stroke-width:2}.board-piece-label{font:bold 11px system-ui;fill:#fff;text-anchor:middle;dominant-baseline:middle}
 #status{font-size:12px;color:#aab8ca;margin-bottom:4px}.turn{font-size:17px;font-weight:800;margin-bottom:8px}.player-names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:5px 0 8px}.player-tag{font-size:13px;font-weight:800;padding:5px 7px;border-radius:6px;background:#26364d}.possibilities{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.possibilities button{flex:1 1 auto;min-width:80px}.possibility-note{font-size:13px;color:#c5d2e2;margin:5px 0}.marble{cursor:pointer;pointer-events:all}.marble.ready{stroke:#f5c542;stroke-width:5}
-@media(max-width:520px){body{padding:3px}main{width:100%}.panel{padding:7px;margin:5px 0}#boardWrap{padding:1px;margin:5px 0;width:100%}.cards{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.card{min-height:58px;font-size:18px}}
+@media(max-width:520px){body{padding:0}main{width:100%}.panel{padding:7px;margin:5px 0}#boardWrap{padding:0;margin:0;width:100%}.cards{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.card{min-height:58px;font-size:18px}}
 </style></head><body><main><div id="boardWrap"><svg id="board" viewBox="0 0 700 700" role="img" aria-label="Plateau POK avec 64 cases"></svg></div>
 <div class="panel" id="gameControls"><div id="status">Connexion…</div><div class="turn" id="turn">En attente…</div><div id="winner" style="display:none;font-size:18px;font-weight:900"></div><div id="playerNames" class="player-names"></div><div id="hand" class="cards"></div><div id="possibilities"></div><div id="discardControls"></div></div></main>
 <script>
@@ -30,8 +30,8 @@ function renderBoard(g){
  ring.forEach(([r,c],i)=>{const [cx,cy]=cellXY(r,c),seat=i%16===0?i/16:-1;s+=`<rect x="${cx-17}" y="${cy-17}" width="34" height="34" rx="3" fill="${seat>=0?seatColors[seat]:"#fff"}" stroke="#536174" stroke-width="1.2"/><text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="16" font-weight="900" fill="${seat>=0?"#fff":"#26354a"}">${i+1}</text>`;});
  lanes.forEach((lane,seat)=>lane.forEach(([r,c],j)=>{const [cx,cy]=cellXY(r,c);s+=`<rect x="${cx-17}" y="${cy-17}" width="34" height="34" rx="3" fill="${seatColors[seat]}" fill-opacity=".72" stroke="#344" stroke-width="1.2"/><text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="16" font-weight="900" fill="#182235">${j+1}</text>`;}));
  s+=`<defs><linearGradient id="pokCenter" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#304b70"/><stop offset="1" stop-color="#14243a"/></linearGradient></defs><rect x="254" y="254" width="196" height="196" rx="12" fill="url(#pokCenter)" stroke="#d5e2f2" stroke-width="3"/><text x="352" y="376" text-anchor="middle" font-size="64" font-weight="1000" letter-spacing="5" fill="#fff">POK</text>`;
- for(let seat=0;seat<4;seat++)for(let pi=0;pi<4;pi++){const p=g.pieces[seat][pi];let pos=p.progress<0?[homes[seat][0]+(pi>>1),homes[seat][1]+(pi%2)]:p.progress>=64&&p.progress<=67?lanes[seat][p.progress-64]:ring[(seat*16+(p.progress%64)+64)%64];if(!pos)continue;const [cx,cy]=cellXY(...pos);let same=0;for(let os=0;os<4;os++)for(let oi=0;oi<4;oi++){if(os===seat&&oi===pi)continue;const q=g.pieces[os][oi];const qp=q.progress<0?[homes[os][0]+(oi>>1),homes[os][1]+(oi%2)]:q.progress>=64&&q.progress<=67?lanes[os][q.progress-64]:ring[(os*16+(q.progress%64)+64)%64];if(qp&&qp[0]===pos[0]&&qp[1]===pos[1])same++;}const dx=same?(pi%2?5:-5):0,dy=same?(pi%2?-5:5):0;const active=state&&state.game&&state.game.isMyTurn&&selected&&(seat===state.game.mySeat-1||(state.game.pieces[state.game.mySeat-1].every(x=>x.progress>=64&&x.progress<=67)&&seat===(state.game.mySeat-1+2)%4));
-  s+=`<g class="marble ${active?"ready":""}" data-seat="${seat}" data-piece="${pi}"><circle cx="${cx+dx}" cy="${cy+dy}" r="12" fill="${seatColors[seat]}" stroke="${active?"#f5c542":"#fff"}" stroke-width="${active?5:2.5}"/><text x="${cx+dx}" y="${cy+4+dy}" text-anchor="middle" font-size="10" font-weight="900" fill="#fff" pointer-events="none">${pi+1}</text></g>`;}
+ for(let seat=0;seat<4;seat++)for(let pi=0;pi<4;pi++){const p=g.pieces[seat][pi];let pos=p.progress<0?[homes[seat][0]+(pi>>1),homes[seat][1]+(pi%2)]:p.progress>=64&&p.progress<=67?lanes[seat][p.progress-64]:ring[(seat*16+(p.progress%64)+64)%64];if(!pos)continue;const [cx,cy]=cellXY(...pos);let same=0;for(let os=0;os<4;os++)for(let oi=0;oi<4;oi++){if(os===seat&&oi===pi)continue;const q=g.pieces[os][oi];const qp=q.progress<0?[homes[os][0]+(oi>>1),homes[os][1]+(oi%2)]:q.progress>=64&&q.progress<=67?lanes[os][q.progress-64]:ring[(os*16+(q.progress%64)+64)%64];if(qp&&qp[0]===pos[0]&&qp[1]===pos[1])same++;}const dx=same?(pi%2?5:-5):0,dy=same?(pi%2?-5:5):0;const atHome=p.progress<0;const active=state&&state.game&&state.game.isMyTurn&&selected&&(seat===state.game.mySeat-1||(state.game.pieces[state.game.mySeat-1].every(x=>x.progress>=64&&x.progress<=67)&&seat===(state.game.mySeat-1+2)%4));
+  s+=`<g class="marble ${active?"ready":""}" data-seat="${seat}" data-piece="${pi}"><circle cx="${cx+dx}" cy="${cy+dy}" r="${atHome?18:15}" fill="${seatColors[seat]}" stroke="${active?"#f5c542":"#fff"}" stroke-width="${active?5:2.5}"/><text x="${cx+dx}" y="${cy+4+dy}" text-anchor="middle" font-size="${atHome?13:12}" font-weight="900" fill="#fff" pointer-events="none">${pi+1}</text></g>`;}
  svg.setAttribute("viewBox","0 0 704 704");svg.innerHTML=s;
 }
 
@@ -50,15 +50,20 @@ function draw(d){
  if(!d.game.isMyTurn||d.game.winnerLabel)return;
  const card=d.game.myHand.find(x=>x.id===selected);
  if(card){
-  if(card.rank==="A"&&d.game.hasLegalMove){
+  const cardLegal=(d.game.legalCardIds||[]).includes(card.id);
+  if(card.rank==="A"&&cardLegal){
    const mine=d.game.mySeat-1,partner=(mine+2)%4,canPartner=d.game.pieces[mine].every(p=>p.progress>=64&&p.progress<=67);
-   const hasHome=d.game.pieces[mine].some(p=>p.progress<0)||(canPartner&&d.game.pieces[partner].some(p=>p.progress<0));
-   pc.innerHTML=`<div class="possibility-note">As : choisis l’action, puis touche une bille.</div><div class="possibilities">${hasHome?'<button class="piece" data-choice="exit">Sortir</button>':""}<button class="piece" data-choice="1">Jouer 1</button><button class="piece" data-choice="11">Jouer 11</button></div>`;
+   const choices=d.game.legalChoices?.[card.id]||[];
+   pc.innerHTML=`<div class="possibility-note">As : choisis l’action, puis touche une bille.</div><div class="possibilities">${choices.includes("exit")?'<button class="piece" data-choice="exit">Sortir</button>':""}${choices.includes("1")?'<button class="piece" data-choice="1">Jouer 1</button>':""}${choices.includes("11")?'<button class="piece" data-choice="11">Jouer 11</button>':""}</div>`;
    pc.querySelectorAll("[data-choice]").forEach(b=>b.onclick=()=>{selectedChoice=b.dataset.choice;pc.querySelectorAll("[data-choice]").forEach(x=>x.classList.toggle("selected",x===b));});
-  }else if(card.rank==="K"&&d.game.hasLegalMove)pc.innerHTML='<div class="possibility-note">Roi : sortir une bille ou avancer de 13. Touche une bille.</div>';
-  else if(card.rank==="7"&&d.game.hasLegalMove)pc.innerHTML='<div class="possibility-note">7 : répartir exactement 7 cases entre plusieurs billes.</div>';
-  else if(card.rank==="J"&&d.game.hasLegalMove)pc.innerHTML='<div class="possibility-note">Valet : échanger deux billes du circuit extérieur.</div>';
-  else if(d.game.hasLegalMove)pc.innerHTML=`<div class="possibility-note">Déplacement : ${card.rank==="Q"?"12":card.rank==="4"?"reculer de 4":card.rank} case(s). Touche une bille.</div>`;
+  }else if(card.rank==="K"&&cardLegal){
+   const choices=d.game.legalChoices?.[card.id]||[];
+   pc.innerHTML=`<div class="possibility-note">Roi : choisis l’action, puis touche une bille.</div><div class="possibilities">${choices.includes("exit")?'<button class="piece" data-choice="exit">Sortir</button>':""}${choices.includes("13")?'<button class="piece" data-choice="13">Avancer de 13</button>':""}</div>`;
+   pc.querySelectorAll("[data-choice]").forEach(b=>b.onclick=()=>{selectedChoice=b.dataset.choice;pc.querySelectorAll("[data-choice]").forEach(x=>x.classList.toggle("selected",x===b));});
+  }
+  else if(card.rank==="7"&&cardLegal)pc.innerHTML='<div class="possibility-note">7 : répartir exactement 7 cases entre plusieurs billes.</div>';
+  else if(card.rank==="J"&&cardLegal)pc.innerHTML='<div class="possibility-note">Valet : échanger deux billes du circuit extérieur.</div>';
+  else if(cardLegal)pc.innerHTML=`<div class="possibility-note">Déplacement : ${card.rank==="Q"?"12":card.rank==="4"?"reculer de 4":card.rank} case(s). Touche une bille.</div>`;
  }
  if(!d.game.hasLegalMove){
   if(!d.game.discardMode){
@@ -101,11 +106,11 @@ async function play(pieceIndex,targetSeat){
  let choice=selectedChoice==="11"?11:1,body={playerId,cardId:selected,pieceIndex};if(targetSeat!==mySeat)body.targetSeat=targetSeat;
  const selectedPiece=state.game.pieces[targetSeat][pieceIndex];
  if(c.rank==="A"&&selectedPiece&&selectedPiece.progress>=0&&!["1","11"].includes(selectedChoice))return status("Choisis Jouer 1 ou Jouer 11 sous tes cartes.",true);
- if(c.rank==="A"&&selectedPiece&&selectedPiece.progress<0)body.choice=1;
+ if((c.rank==="A"||c.rank==="K")&&selectedPiece&&selectedPiece.progress<0)body.choice=1;
  else if(c.rank==="A")body.choice=choice;
  const pieceState=state.game.pieces[targetSeat][pieceIndex];
  const stepMap={"2":2,"3":3,"4":-4,"5":5,"6":6,"8":8,"9":9,"10":10,"Q":12,"K":13,"A":choice};
- const steps=stepMap[c.rank];
+ const steps=c.rank==="K"?13:stepMap[c.rank];
  if(pieceState&&pieceState.progress>=0&&pieceState.progress<64&&steps>0&&((13-pieceState.progress+64)%64||1)<=steps){
   const route=confirm("Cette carte permet d'entrer dans la colonne finale. OK pour entrer, Annuler pour continuer sur le circuit.");
   body.route=route?"lane":"track";
