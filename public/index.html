@@ -89,7 +89,7 @@ function renderRoom(room) {
   const full=room.players.length===4;
   $("waiting").classList.toggle("hidden",full);
   $("fullMessage").classList.toggle("hidden",!full || !!room.started);
-  const isHost=!!(currentPlayer && room.hostId===currentPlayer.id);
+  const isHost=!!(currentPlayer && Number(currentPlayer.seat)===1);
   $("startGame").classList.toggle("hidden",!full || !isHost || !!room.started);
   $("hostHint").classList.toggle("hidden",!full || isHost || !!room.started);
   if(room.started) showGameScreen();
